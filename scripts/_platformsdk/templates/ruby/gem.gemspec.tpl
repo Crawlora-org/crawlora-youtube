@@ -4,7 +4,7 @@ Gem::Specification.new do |spec|
   spec.name = "{{GEM_NAME}}"
   spec.version = Crawlora::{{CLASS_NAME}}::VERSION
   spec.summary = "{{DISPLAY_NAME}} API client for Crawlora ({{OPERATION_COUNT}} endpoints)"
-  spec.description = "Ruby client for Crawlora's hosted {{DISPLAY_NAME}} API. Covers {{SEO_SUMMARY}} across {{OPERATION_COUNT}} endpoints."
+  spec.description = "Ruby client for Crawlora's hosted {{DISPLAY_NAME}} API. Access {{SEO_SUMMARY}}. Requires a Crawlora API key."
   spec.authors = ["Crawlora"]
   spec.license = "MIT"
   spec.required_ruby_version = ">= 2.6"

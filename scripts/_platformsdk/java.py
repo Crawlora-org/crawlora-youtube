@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
-from .utm import crawlora_url
+from .utm import crawlora_url, start_links
 
 
 _JAVA_EXAMPLE_CALLS = {
@@ -34,6 +34,15 @@ _JAVA_EXAMPLE_CALLS = {
     "lolesports": ("lolesports-leagues", {}),
     "vlr": ("vlr-matches", {}),
     "bo3": ("bo3-economy-baseline", {}),
+    "modrinth": ("modrinth-statistics", {}),
+    "openligadb": ("openligadb-leagues", {"season": 2026}),
+    "speedrun": ("speedrun-games", {"name": "Super Mario 64", "max": 5}),
+    "fortnite": ("fortnite-genres", {}),
+    "lichess": ("lichess-puzzle-daily", {}),
+    "liquipedia": ("liquipedia-wikis", {}),
+    "chesscom": ("chesscom-puzzle", {}),
+    "nba": ("nba-games", {}),
+    "faceit": ("faceit-games", {}),
     "amazon": ("amazon-search", {"k": "wireless headphones"}),
     "imdb": ("imdb-search", {"query": "Inception"}),
     "google": ("google-news", {"q": "artificial intelligence"}),
@@ -160,7 +169,19 @@ def emit(root: Path, config: dict, spec: dict, assets: Path) -> None:
     values = {
         "platform": platform,
         "display_name": config["display_name"],
-        "java_description": base_description,
+        "java_description": escape(base_description),
+        "start_links": start_links("maven-central", platform, "java"),
+        "demo": (
+            "## Run the demo\n\n"
+            "Set `CRAWLORA_API_KEY` in your shell. From the repository root, run:\n\n"
+            "```sh\n"
+            "mvn -q -f java/examples/quickstart/pom.xml compile exec:java\n"
+            "```\n\n"
+            "The demo prints up to five results as rank, title, and URL. "
+            "For example, a row might look like `1  OpenAI  https://openai.com/`. "
+            "Results vary by query and locale.\n\n"
+            if platform == "bing" else ""
+        ),
         "seo_summary": public_api_summary(config),
         "endpoint_table": endpoint_table_from_spec(spec, platform),
         "package_name": package_name,
@@ -183,7 +204,10 @@ def emit(root: Path, config: dict, spec: dict, assets: Path) -> None:
     values["default_base_url"] = "https://api.crawlora.net/api/v1"
     values["scm_url"] = config["repository"].removesuffix(".git")
     values["scm_browse_url"] = values["scm_url"].rstrip("/") + "/blob/main/java/README.md"
-    values["homepage_url"] = escape(crawlora_url(source="maven-central", platform=platform, surface="java", destination="homepage"))
+    homepage_path = "/platforms/bing" if platform == "bing" else "/"
+    values["homepage_url"] = escape(
+        crawlora_url(source="maven-central", platform=platform, surface="java", destination="homepage", path=homepage_path)
+    )
     values["organization_url"] = escape(crawlora_url(source="maven-central", platform=platform, surface="java", destination="organization-homepage"))
     values["repository_name"] = values["scm_url"].rstrip("/").rsplit("/", 1)[-1]
     values["test_operation_id"], test_params, test_method = _test_operation(model)
@@ -192,8 +216,18 @@ def emit(root: Path, config: dict, spec: dict, assets: Path) -> None:
     test_operation = model.meta[json.loads(values["test_operation_id"])]
     values["path_encoding_assertion"] = (
         '            assertTrue(seenUri.get().contains("path%20%2Fone"), "path values should be URL encoded");'
-        if any(param.get("in") == "path" for param in test_operation["params"])
+        if any(param.get("in") == "path" and not param.get("enum") for param in test_operation["params"])
         else "            // This operation has no path parameters to encode."
+    )
+    values["query_encoding_assertion"] = (
+        '            assertTrue(seenUri.get().contains("%26"), "query values should be URL encoded");'
+        if any(
+            param.get("in") == "query"
+            and param.get("type", "string") == "string"
+            and not param.get("enum")
+            for param in test_operation["params"]
+        )
+        else "            // This operation has no query parameters to encode."
     )
     aliases = {op_id: method for group in model.groups.values() for method, op_id in group.items()}
     java_example = _JAVA_EXAMPLE_CALLS.get(platform)
@@ -255,6 +289,12 @@ def emit(root: Path, config: dict, spec: dict, assets: Path) -> None:
     test_dir.mkdir(parents=True, exist_ok=True)
     for filename in ("pom.xml", "README.md"):
         _write(package_dir / filename, template_dir / f"{filename}.tmpl", values)
+    if platform == "bing":
+        demo = package_dir / "examples" / "quickstart"
+        source = demo / "src" / "main" / "java"
+        source.mkdir(parents=True, exist_ok=True)
+        _write(demo / "pom.xml", template_dir / "quickstart-pom.xml.tmpl", values)
+        _write(source / "BingSearchDemo.java", template_dir / "BingSearchDemo.java.tmpl", values)
     for filename in ("Client.java", "Operation.java", "Param.java", "CrawloraException.java"):
         _write(source_dir / filename, template_dir / f"{filename}.tmpl", values)
     _write(test_dir / "ClientTest.java", template_dir / "ClientTest.java.tmpl", values)
@@ -291,7 +331,11 @@ def _sample_param_map(params: list[dict[str, Any]], *, special_query: bool = Fal
         if param.get("in") not in {"path", "query"} or param.get("name", "").lower() == "x-api-key":
             continue
         if param.get("required"):
-            values[param["name"]] = "path /one" if special_query and param.get("in") == "path" else _sample_value(param)
+            values[param["name"]] = (
+                "path /one"
+                if special_query and param.get("in") == "path" and not param.get("enum")
+                else _sample_value(param)
+            )
     if special_query:
         query = next(
             (param for param in params if param.get("in") == "query" and not param.get("enum")

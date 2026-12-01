@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .utm import crawlora_url
+from .utm import crawlora_url, start_links
 
 
 def _class_name(platform: str) -> str:
@@ -137,6 +137,7 @@ def emit(root: Path, config: dict[str, Any], spec: dict[str, Any], assets: Path)
     template_root = Path(__file__).resolve().parent / "templates" / "ruby"
     values = {
         "PLATFORM": platform,
+        "START_LINKS": start_links("rubygems", platform, "ruby"),
         "API_PATH_PREFIX": str(config.get("api_path_prefix", "/" + platform + "/")),
         "DISPLAY_NAME": config.get("display_name", platform.title()),
         "CLASS_NAME": class_name,

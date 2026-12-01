@@ -22,3 +22,18 @@ def crawlora_url(*, source: str, platform: str, surface: str, destination: str, 
         )
     )
     return f"https://crawlora.net{path}?{query}"
+
+
+def start_links(source: str, platform: str, surface: str) -> str:
+    """Render the entry points readers need before running their first request."""
+    playground = "/playground/bing-search" if platform == "bing" else "/playground"
+    links = (
+        ("Try in Playground", "playground", playground),
+        ("Sign up", "signup", "/signup"),
+        ("Get an API key", "api-keys", "/app/api-keys"),
+        ("Pricing", "pricing", "/pricing"),
+    )
+    return " · ".join(
+        f"[{label}]({crawlora_url(source=source, platform=platform, surface=surface, destination=destination, path=path)})"
+        for label, destination, path in links
+    )

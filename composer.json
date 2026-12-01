@@ -1,6 +1,6 @@
 {
   "name": "crawlora/youtube",
-  "description": "Crawlora YouTube API client with 15 endpoints for search, channels, videos, playlists, comments, captions, and transcripts",
+  "description": "PHP client for Crawlora's hosted YouTube API. Access search, channels, videos, playlists, comments, captions, and transcripts.",
   "keywords": [
     "crawlora",
     "api-client",
@@ -42,6 +42,6 @@
   "homepage": "https://crawlora.net/?utm_source=packagist&utm_medium=referral&utm_campaign=platform-clients&utm_content=youtube-php-homepage",
   "support": {
     "source": "https://github.com/Crawlora-org/crawlora-youtube",
-    "docs": "https://crawlora.net/docs?utm_source=packagist&utm_medium=referral&utm_campaign=platform-clients&utm_content=youtube-php-api-docs"
+    "docs": "https://github.com/Crawlora-org/crawlora-youtube/blob/main/php/README.md"
   }
 }

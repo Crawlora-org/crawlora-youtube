@@ -1,6 +1,6 @@
 {
   "name": "{{PACKAGE_NAME}}",
-  "description": "Crawlora {{DISPLAY_NAME}} API client with {{OPERATION_COUNT}} endpoints for {{SEO_SUMMARY}}",
+  "description": "PHP client for Crawlora's hosted {{DISPLAY_NAME}} API. Access {{SEO_SUMMARY}}.",
   "keywords": {{SEO_KEYWORDS_JSON}},
   "type": "library",
   "license": "MIT",
