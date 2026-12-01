@@ -1,7 +1,7 @@
 {
   "name": "{{npm_name}}",
   "version": "{{version}}",
-  "description": "Crawlora {{display_name}} API client with {{operation_count}} endpoints for {{seo_summary}}",
+  "description": "JavaScript and TypeScript client for Crawlora's hosted {{display_name}} API. Access {{seo_summary}}.",
   "homepage": "{{homepage}}",
   "bugs": { "url": "{{bugs_url}}" },
   "keywords": {{seo_keywords_json}},

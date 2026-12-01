@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "{{PYTHON_NAME}}"
 version = "{{VERSION}}"
-description = "Crawlora {{DISPLAY_NAME}} API client with {{OPERATION_COUNT}} endpoints for {{SEO_SUMMARY}}"
+description = "Python client for Crawlora's hosted {{DISPLAY_NAME}} API. Access {{SEO_SUMMARY}}."
 readme = "README.md"
 keywords = {{SEO_KEYWORDS_JSON}}
 requires-python = ">=3.10"

@@ -5,12 +5,13 @@ from __future__ import annotations
 import importlib.util
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
 from .documentation import _canonical_method_names, _example_values, _operations
-from .utm import crawlora_url
+from .utm import crawlora_url, start_links
 
 
 def _load_generator(assets: Path):
@@ -144,10 +145,13 @@ def emit(root: Path, config: dict[str, Any], spec: dict[str, Any], assets: Path)
     version = str(config["version"])
     module_name = str(config.get("rust_module_name") or "crawlora_" + platform.replace("-", "_"))
     crate_name = str(config.get("rust_crate_name") or "crawlora-" + platform)
+    from .documentation import public_api_summary
+
     example = _quickstart(model, generator, config, spec, assets)
 
     values = {
         "PLATFORM": platform,
+        "START_LINKS": start_links("crates.io", platform, "rust"),
         "DISPLAY_NAME": str(config["display_name"]),
         "CLASS_NAME": str(config["class_name"]),
         "RUST_MODULE_NAME": module_name,
@@ -162,7 +166,10 @@ def emit(root: Path, config: dict[str, Any], spec: dict[str, Any], assets: Path)
         "API_KEYS_URL": crawlora_url(source="crates.io", platform=platform, surface="rust", destination="api-keys", path="/app/api-keys"),
         "PRICING_URL": crawlora_url(source="crates.io", platform=platform, surface="rust", destination="pricing", path="/pricing"),
         "KEYWORDS_JSON": json.dumps(["crawlora", platform, "api-client", "web-scraping"], ensure_ascii=False),
-        "DESCRIPTION": f"Typed Rust client for Crawlora's hosted {config['display_name']} API. Requires a Crawlora API key.",
+        "DESCRIPTION": (
+            f"Async Rust client for Crawlora's hosted {config['display_name']} API. "
+            f"Access {public_api_summary(config)}. Requires a Crawlora API key."
+        ),
     }
 
     rust_root.mkdir(parents=True, exist_ok=True)
@@ -241,3 +248,14 @@ def emit(root: Path, config: dict[str, Any], spec: dict[str, Any], assets: Path)
     changelog = root / "CHANGELOG.md"
     if changelog.is_file():
         shutil.copyfile(changelog, rust_root / "CHANGELOG.md")
+
+    rustfmt = shutil.which("rustfmt")
+    if rustfmt:
+        sources = sorted(str(path) for path in rust_root.rglob("*.rs"))
+        if sources:
+            subprocess.run(
+                [rustfmt, "--edition", "2021", *sources],
+                check=True,
+                capture_output=True,
+                text=True,
+            )

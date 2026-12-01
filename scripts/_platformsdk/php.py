@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .utm import crawlora_url
+from .utm import crawlora_url, start_links
 
 from .ruby import _example_call, _operations, _replace
 
@@ -57,6 +57,7 @@ def emit(root: Path, config: dict[str, Any], spec: dict[str, Any], assets: Path)
     templates = Path(__file__).resolve().parent / "templates" / "php"
     values = {
         "PLATFORM": platform,
+        "START_LINKS": start_links("packagist", platform, "php"),
         "API_PATH_PREFIX": str(config.get("api_path_prefix", "/" + platform + "/")),
         "DISPLAY_NAME": config.get("display_name", platform.title()),
         "CLASS_NAME": class_name,
@@ -65,7 +66,7 @@ def emit(root: Path, config: dict[str, Any], spec: dict[str, Any], assets: Path)
         "REPOSITORY": repo,
         "PHP_REPOSITORY": php_repo,
         "HOMEPAGE_URL": crawlora_url(source="packagist", platform=platform, surface="php", destination="homepage"),
-        "DOCUMENTATION_URL": crawlora_url(source="packagist", platform=platform, surface="php", destination="api-docs", path="/docs"),
+        "DOCUMENTATION_URL": repo.rstrip("/") + "/blob/main/php/README.md",
         "CONTRACT_REVISION": str(config.get("contract_revision", "")),
         "OPERATION_JSON": json.dumps(operations, ensure_ascii=False, sort_keys=True),
         "OPERATION_IDS_JSON": json.dumps(sorted(operations)),
@@ -85,6 +86,14 @@ def emit(root: Path, config: dict[str, Any], spec: dict[str, Any], assets: Path)
         "DEPENDENCIES_JSON": json.dumps(php.get("dependencies", config.get("php_dependencies", {})), ensure_ascii=False),
         "EXAMPLE_OPERATION_JSON": json.dumps(example_operation),
         "EXAMPLE_PARAMS_PHP": _php_value(example_params),
+        "BING_RESULTS": (
+            "The web search response puts organic results in `data.results`. To print ranks and titles:\n\n"
+            "```php\n"
+            "foreach ($result['data']['results'] ?? [] as $item) {\n"
+            "    printf(\"%s %s %s\\n\", $item['position'], $item['title'], $item['url']);\n"
+            "}\n```\n\n"
+            if platform == "bing" else ""
+        ),
     }
     (src / "Client.php").write_text(_replace((templates / "Client.php.tpl").read_text(encoding="utf-8"), values), encoding="utf-8")
     composer = _replace((templates / "composer.json.tpl").read_text(encoding="utf-8"), values)
